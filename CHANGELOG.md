@@ -42,6 +42,9 @@ Version 8.1
   process buffer. GAMS rewrites this line after a carriage return, which
   was kept in the buffer, so each update was added to the line or shown
   on a new line.
+* `gams-use-process-filter` is obsolete and has no effect, and the
+  function `gams-process-filter` is removed. The output of GAMS is always
+  handled by `compilation-filter`.
 * In the GAMS process buffer, lines that show the memory use and the
   time of GAMS, such as `--- model.gms(12) 4 Mb`, are now shown as notes.
   `next-error` skips them unless `compilation-skip-threshold` is 0.

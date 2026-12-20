@@ -4253,9 +4253,9 @@ Non-nil for optional argument SELECT keeps selection to the target window."
           (switch-to-buffer (get-buffer-create buffer))))
         (or select (select-window sw))))))
 
-;;; New variable.
 (defvar gams-use-process-filter nil
   "Non-nil means use the process output filter.")
+(make-obsolete-variable 'gams-use-process-filter nil "8.1")
 
 (defun gams-start-process-other-window (command)
   "Start command line (via shell) in the next window.
@@ -4305,24 +4305,6 @@ COMMAND is command line string."
 
 (defvar gams-ps-mode-map (make-keymap) "Keymap used in GAMS process buffers.")
 (define-key gams-ps-mode-map "\C-c\C-l" 'gams-ps-back-to-gms)
-
-(defun gams-process-filter (proc string)
-  "Filter function for running process.
-PROC is process name and STRING is output string from process."
-  (let ((p-buff (process-buffer proc))
-        po-beg po-end m title)
-    (with-current-buffer
-        p-buff
-      (setq m (point-marker))
-      (goto-char (point-max))
-      (backward-char 1)
-      (insert string)
-      (when (and (setq po-beg (string-match "[[]" string))
-                 (setq po-end (string-match "[]]" string)))
-        (setq title (substring string (1+ po-beg) po-end))
-        (modify-frame-parameters gams-ps-frame (list (cons 'name title))))
-      (goto-char (marker-position m))
-      (set-marker m nil))))
 
 (define-derived-mode gams-ps-mode fundamental-mode "GAMS-PS"
   "Mode for GAMS process buffer."
