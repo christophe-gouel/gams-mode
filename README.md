@@ -20,8 +20,9 @@ If you want to know how to install GAMS mode, read [Installation](#installation)
 5. [Basic Usage](#basic-usage)
 6. [Customization](#customization)
 7. [YAML and Python code blocks font-locking](#yaml-and-python-code-blocks-font-locking)
-8. [Miscellaneous](#miscellaneous)
-9. [Acknowledgments](#acknowledgments)
+8. [Git setup](#git-setup)
+9. [Miscellaneous](#miscellaneous)
+10. [Acknowledgments](#acknowledgments)
 
 ## Introduction (brief overview)
 
