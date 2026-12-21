@@ -73,6 +73,13 @@ Version 8.1
   used. If your settings use functions or variables of these libraries in
   `gams-mode-hook` without loading them, add `(require 'compile)` or
   `(require 'browse-url)` to them.
+* The keymap of TEMPLATE-EDIT mode is renamed from
+  `gams-template-edit-map` to `gams-template-edit-mode-map`, the name
+  that `define-derived-mode` uses. The old name is an obsolete alias.
+  `define-derived-mode` also created an empty `gams-template-edit-mode-map`,
+  so keys bound in it had no effect. The keymap now inherits from
+  `prog-mode-map`, as in GAMS mode, so keys such as `C-M-q` work in
+  TEMPLATE-EDIT mode.
 
 
 Version 8.0

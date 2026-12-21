@@ -1746,6 +1746,27 @@ GAMS writes the number of a line before the item."
         (should (memq compilation-info-face
                       (if (listp face) face (list face))))))))
 
+(ert-deftest gams-mode-test-derived-mode-setup ()
+  "Modes defined with `define-derived-mode' set their name and keymap."
+  (dolist (case `((gams-mode "GAMS" ,gams-mode-map)
+                  (gams-ps-mode "GAMS-PS" ,gams-ps-mode-map)
+                  (gams-template-edit-mode "TEMPLATE-EDIT"
+                                           ,gams-template-edit-mode-map)))
+    (with-temp-buffer
+      (funcall (nth 0 case))
+      (should (eq major-mode (nth 0 case)))
+      (should (equal mode-name (nth 1 case)))
+      (should (eq (current-local-map) (nth 2 case)))
+      ;; The keymaps of GAMS and TEMPLATE-EDIT modes inherit from
+      ;; `prog-mode-map', as their modes derive from `prog-mode'.
+      (when (provided-mode-derived-p (nth 0 case) 'prog-mode)
+        (should (eq (keymap-parent (current-local-map)) prog-mode-map))))))
+
+(ert-deftest gams-mode-test-template-edit-map-alias ()
+  "The old name `gams-template-edit-map' still refers to the keymap."
+  (should (eq (with-no-warnings gams-template-edit-map)
+              gams-template-edit-mode-map)))
+
 (ert-deftest gams-mode-test-global-compilation-matchers ()
   "`gams-enable-compilation-matchers' toggles the global GAMS matchers."
   (require 'compile)

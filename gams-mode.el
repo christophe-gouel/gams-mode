@@ -3209,11 +3209,8 @@ The following commands are available in GAMS mode:
 
 \\{gams-mode-map}"
   :group 'gams
-  (setq major-mode 'gams-mode)
-  (setq mode-name "GAMS")
   ;; Reflect user options that were changed after loading.
   (gams--update-mode-option-keys)
-  (use-local-map gams-mode-map)
   (setq fill-prefix "\t\t")
   (mapc
    'make-local-variable
@@ -4318,7 +4315,6 @@ COMMAND is command line string."
    'make-local-variable
    '(gams-ps-compile-start-time
      gams-ps-gms-buffer))
-  (use-local-map gams-ps-mode-map)
   (make-local-variable 'gams-ps-orig-frame-title)
   (setq gams-ps-orig-frame-title (frame-parameter nil 'name))
   (make-local-variable 'gams-ps-frame)
@@ -8259,10 +8255,13 @@ If `gams-save-template-change' is non-nil, save the template list."
    (format "Edit the template: C-cC-s=save and exit, C-xC-s=save, C-xk=quit, C-xh=help")))
 
 ; key assignment.
-(defvar gams-template-edit-map (make-keymap) "Keymap for `gams-template-edit-mode'.")
+(define-obsolete-variable-alias 'gams-template-edit-map
+  'gams-template-edit-mode-map "8.1")
+(defvar gams-template-edit-mode-map (make-keymap)
+  "Keymap for `gams-template-edit-mode'.")
 (defun gams-temp-edit-key-update ()
-  "Populate `gams-template-edit-map' with template editing bindings."
-  (let ((map gams-template-edit-map))
+  "Populate `gams-template-edit-mode-map' with template editing bindings."
+  (let ((map gams-template-edit-mode-map))
       (define-key map "(" 'gams-insert-parens)
       (define-key map "\"" 'gams-insert-double-quotation)
       (define-key map "'" 'gams-insert-single-quotation)
@@ -8345,7 +8344,7 @@ The cursor stays in the GAMS-TEMPLATE-EDIT buffer."
 
 ;;; Menu for GAMS-TEMPLATE-EDIT mode.
 (easy-menu-define
-  gams-template-edit-menu gams-template-edit-map "Menu keymap for GAMS-TEMPLATE-EDIT mode."
+  gams-template-edit-menu gams-template-edit-mode-map "Menu keymap for GAMS-TEMPLATE-EDIT mode."
   '("TEMPLATE-EDIT"
     ["Save the template" gams-temp-edit-save t]
     ["Save the template and exit" gams-temp-edit-save-and-exit t]
@@ -8382,9 +8381,6 @@ Key bindings are almost the same as in GAMS mode.
 \\[gams-insert-single-quotation] - Insert single quotations.
 
 \\[gams-insert-comment] - Insert comment template."
-  (setq major-mode 'gams-template-edit-mode)
-  (setq mode-name "TEMPLATE-EDIT")
-  (use-local-map gams-template-edit-map)
   (setq fill-prefix "\t\t")
   (mapc
    'make-local-variable
