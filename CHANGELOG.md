@@ -65,6 +65,14 @@ Version 8.1
   matcher of notes is named `gams-note`. If you added `gams` to
   `compilation-error-regexp-alist` as described for version 8.0, set
   `gams-enable-compilation-matchers` to t instead.
+* gams-mode.el loads about four times faster (0.04 s instead of 0.16 s
+  with `emacs -Q` and Emacs 31.1). It no longer loads `compile`,
+  `browse-url`, and `find-lisp`, which loaded about 30 other libraries,
+  such as `url`, `comint`, and `dired`. `compile` is now loaded when GAMS
+  is run, and `browse-url` when the manual is opened. `find-lisp` was not
+  used. If your settings use functions or variables of these libraries in
+  `gams-mode-hook` without loading them, add `(require 'compile)` or
+  `(require 'browse-url)` to them.
 
 
 Version 8.0

@@ -316,6 +316,49 @@ Emacs in batch mode that loads only gams-mode."
       (ert-skip "cl-extra is loaded together with gams-mode"))
     (should (equal result '(("loop" . "loop(i,\n);"))))))
 
+(ert-deftest gams-mode-test-lazy-libraries ()
+  "Loading gams-mode does not load `compile', `browse-url', or `find-lisp'.
+These libraries are loaded only when they are needed, for example
+when GAMS is run.  The test runs a new Emacs in batch mode, because
+they are already loaded in this Emacs."
+  (let* ((emacs (expand-file-name invocation-name invocation-directory))
+         (lib-dir (file-name-directory (locate-library "gams-mode")))
+         (dir (file-name-as-directory
+               (expand-file-name "subprocess-lazy" gams-mode-test--dir)))
+         (libs '(compile browse-url url find-lisp dired))
+         (form
+          `(progn
+             (setq user-emacs-directory ,dir)
+             (defvar gams-user-data-file ,(expand-file-name "user-data.txt" dir))
+             (defvar gams-template-file ,(expand-file-name "template.txt" dir))
+             (let ((before (cl-remove-if-not #'featurep ',libs)))
+               (require 'gams-mode)
+               (remove-hook 'kill-emacs-hook 'gams-kill-emacs-hook)
+               (let ((loaded (cl-remove-if
+                              (lambda (f) (or (memq f before) (not (featurep f))))
+                              ',libs)))
+                 ;; The process buffer loads `compile' and the matchers.
+                 (with-temp-buffer (gams-ps-mode))
+                 (princ
+                  (format "\nRESULT: %S\n"
+                          (list loaded
+                                (and (assq 'gams-error compilation-error-regexp-alist-alist)
+                                     (assq 'gams-note compilation-error-regexp-alist-alist)
+                                     t))))))))
+         (process-environment (cons (concat "HOME=" dir) process-environment))
+         (default-directory dir)
+         status result)
+    (make-directory dir t)
+    (with-temp-buffer
+      (setq status (call-process emacs nil t nil "-Q" "-batch" "-L" lib-dir
+                                 "-l" "cl-lib" "--eval" (prin1-to-string form)))
+      (goto-char (point-min))
+      (ert-info ((format "%s (exit status: %s)\n%s" emacs status (buffer-string))
+                 :prefix "Subprocess: ")
+        (should (re-search-forward "^RESULT: " nil t)))
+      (setq result (read (current-buffer))))
+    (should (equal result '(nil t)))))
+
 (ert-deftest gams-mode-test-write-template-file ()
   (gams-mode-test--with-template-state
     (let* ((file (gams-mode-test--file "temp-2.txt"))
@@ -392,6 +435,8 @@ Emacs in batch mode that loads only gams-mode."
 (ert-deftest gams-mode-test-no-global-side-effects ()
   (should-not (featurep 'org))
   (should (eq (face-attribute 'gams-title-face :inherit) 'outline-1))
+  ;; gams-mode.el registers its matchers when `compile' is loaded.
+  (require 'compile)
   (should-not (memq 'gams-error (default-value 'compilation-error-regexp-alist)))
   (should-not (memq 'gams-note (default-value 'compilation-error-regexp-alist)))
   (should (assq 'gams-error compilation-error-regexp-alist-alist))
@@ -1703,6 +1748,7 @@ GAMS writes the number of a line before the item."
 
 (ert-deftest gams-mode-test-global-compilation-matchers ()
   "`gams-enable-compilation-matchers' toggles the global GAMS matchers."
+  (require 'compile)
   (let ((compilation-error-regexp-alist '(gnu))
         (gams-enable-compilation-matchers nil))
     (customize-set-variable 'gams-enable-compilation-matchers t)

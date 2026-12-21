@@ -54,13 +54,20 @@
   (require 'lisp-mode)
   (require 'easymenu)
   (require 'align)
-  (require 'compile)
-  (require 'browse-url)
   (require 'outline))
+
+;; `compile' and `browse-url' are loaded only when they are needed.
+;; Loading them with gams-mode.el made it about four times slower,
+;; because `browse-url' loads `url'.
+(eval-when-compile
+  (require 'compile)
+  (require 'browse-url))
 
 ;; Silence byte-compiler warnings for external variables
 (defvar company-backends)  ; From company-mode
 (defvar w32-quote-process-args)
+(declare-function browse-url-file-url "browse-url" (file))
+(declare-function compilation-filter "compile" (proc string))
 
 (defsubst gams-oddp (x)
   "Return t if X is odd."
@@ -1008,10 +1015,6 @@ file so that its data are migrated on the next save."
       ;;(setq fname (replace-regexp-in-string "\\\\" "/" fname))
       )
     fname))
-
-;; For `find-lisp-find-files'.
-(eval-and-compile
-  (require 'find-lisp))
 
 (defvar gams-lst-extention "lst"
   "GAMS LST file extension.")
@@ -4173,10 +4176,11 @@ capture the file name (which may contain spaces) and line number."
   "Compilation matcher for GAMS memory and timing notes.")
 
 ;; `gams-error' and `gams-note' distinguish errors from memory/timing notes.
-(add-to-list 'compilation-error-regexp-alist-alist
-             (cons 'gams-error gams-process-error-regexp))
-(add-to-list 'compilation-error-regexp-alist-alist
-             (cons 'gams-note gams-process-note-regexp))
+(with-eval-after-load 'compile
+  (add-to-list 'compilation-error-regexp-alist-alist
+               (cons 'gams-error gams-process-error-regexp))
+  (add-to-list 'compilation-error-regexp-alist-alist
+               (cons 'gams-note gams-process-note-regexp)))
 
 (defun gams--set-compilation-matchers (symbol value)
   "Set SYMBOL to VALUE and update the global GAMS compilation matchers."
@@ -4298,6 +4302,7 @@ COMMAND is command line string."
              (start-process "execute" pbuff-name shell-file-name
                             gams-shell-c command)))
      'gams-process-sentinel)
+    ;; `gams-ps-mode' has already loaded `compile'.
     (set-process-filter p 'compilation-filter)
     (message "Running GAMS.  Type C-cC-l to popup the GAMS process buffer.")
     (set-marker (process-mark p) (1- (point)))
@@ -4308,6 +4313,7 @@ COMMAND is command line string."
 
 (define-derived-mode gams-ps-mode fundamental-mode "GAMS-PS"
   "Mode for GAMS process buffer."
+  (require 'compile)
   (mapc
    'make-local-variable
    '(gams-ps-compile-start-time
@@ -4560,8 +4566,10 @@ The directory of the local GAMS documents is determined by the variable
       (if (equal key 13)
           (funcall gams-browse-url-function gams-docs-url)
         (if fl-docs-dir
-            (funcall gams-browse-url-function
-                     (browse-url-file-url (concat docs-dir "index.html")))
+            (progn
+              (require 'browse-url)
+              (funcall gams-browse-url-function
+                       (browse-url-file-url (concat docs-dir "index.html"))))
           (message
            "\"%s\" does not exist. Check `gams-docs-directory' setting."
            (concat docs-dir "index.html")))))
