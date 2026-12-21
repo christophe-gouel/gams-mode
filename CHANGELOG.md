@@ -84,6 +84,11 @@ Version 8.1
   send `<backtab>` for `S-TAB`, which was not bound. `<backtab>` is now
   bound in GAMS mode together with `<S-tab>`. To remove the key, unbind
   both.
+* `sample_gams_code/gams-lxi-sample.gms` now uses `@`, the default value
+  of `gams-special-comment-symbol`, for special comments such as
+  `display "@ Loop starts here.";`. It used `com:`, which was the old
+  default, so these lines were not shown as headlines in GAMS-SIL mode
+  and GAMS-OUTLINE mode.
 
 
 Version 8.0

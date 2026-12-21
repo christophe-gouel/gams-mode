@@ -1,7 +1,7 @@
 $title  A sample program for GAMS-LXI mode.
-display "com: A sample program for GAMS-LXI mode.";
+display "@ A sample program for GAMS-LXI mode.";
 $ontext
-Time-stamp:     <2026-12-17 14:21:50 st>
+Time-stamp:     <2026-12-21 22:13:47 shiro>
 Author:         Shiro Takeda
 First-written:  <2001/10/26>
 
@@ -194,7 +194,7 @@ parameters
 
 *       ----------------------------------------------------------------------
 *       Loop.
-display "com: Loop starts here.";
+display "@ Loop starts here.";
 
 loop(tc,
     count2 = (ord(tc) - 1)/(card(tc) - 1);
