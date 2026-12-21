@@ -92,7 +92,10 @@ Version 8.1
 * The coding system of gams-mode.el is now `utf-8` instead of
   `utf-8-dos`. Git stores the file with LF and checks it out with the
   line ends of each system, but `utf-8-dos` made Emacs save it with CRLF
-  on all systems. Emacs now keeps the line ends of the file.
+  on all systems. Emacs now keeps the line ends of the file. The same
+  change is made in BUGS_PROBLEMS.md, CHANGELOG.md,
+  `sample_gams_code/gams-sample-ja.gms`, and
+  `sample_gams_code/outline-sample-ja.gms`.
 
 
 Version 8.0
@@ -2409,5 +2412,5 @@ Version 1.01 (Tue Aug 21, 2001)
 Local Variables:
 mode: markdown
 fill-column: 74
-coding: utf-8-dos
+coding: utf-8
 End:

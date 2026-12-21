@@ -66,6 +66,6 @@ If you have trouble with a file name, use only letters, numbers, hyphens, and un
 Local Variables:
 mode: markdown
 fill-column: 76
-coding: utf-8-dos
+coding: utf-8
 End:
 -->

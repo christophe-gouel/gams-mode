@@ -1028,6 +1028,6 @@ display a;
 * Local Variables:
 * fill-column: 80
 * mode: gams
-* coding: utf-8-dos
+* coding: utf-8
 * End:
 
