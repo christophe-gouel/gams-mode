@@ -408,6 +408,40 @@ they are already loaded in this Emacs."
         (remove-hook 'after-change-major-mode-hook fn))
       (should (equal (list mode count) (list mode 1))))))
 
+(ert-deftest gams-mode-test-lst-mode-derived ()
+  (let* ((count 0)
+         (fn (lambda () (setq count (1+ count)))))
+    (add-hook 'gams-lst-mode-hook fn)
+    (unwind-protect
+        (with-temp-buffer
+          (gams-lst-mode)
+          (should (eq major-mode 'gams-lst-mode))
+          (should (equal mode-name "GAMS-LST"))
+          (should (eq (current-local-map) gams-lst-mode-map))
+          (should (derived-mode-p 'gams-lst-mode))
+          (should buffer-read-only)
+          (should truncate-lines))
+      (remove-hook 'gams-lst-mode-hook fn))
+    (should (= count 1))))
+
+(ert-deftest gams-mode-test-sil-mode-derived ()
+  (let* ((count 0)
+         (fn (lambda () (setq count (1+ count)))))
+    (add-hook 'gams-sil-mode-hook fn)
+    (unwind-protect
+        (with-temp-buffer
+          (gams-sil-mode)
+          (should (eq major-mode 'gams-sil-mode))
+          (should (equal mode-name "GAMS-SIL"))
+          (should (eq (current-local-map) gams-sil-mode-map))
+          (should (derived-mode-p 'gams-sil-mode))
+          (should buffer-read-only)
+          (should truncate-lines)
+          (should (eq buffer-undo-list t))
+          (should (memq 'gams-sil-pre-command-hook pre-command-hook)))
+      (remove-hook 'gams-sil-mode-hook fn))
+    (should (= count 1))))
+
 (ert-deftest gams-mode-test-ps-mode-syntax-table ()
   (with-temp-buffer
     (gams-ps-mode)

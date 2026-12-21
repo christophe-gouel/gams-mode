@@ -6209,7 +6209,7 @@ buffer.  A non-nil value also means that the GAMS-OUTLINE buffer has
 been used, and then `gams-lst-kill-buffer' switches to the GMS file.")
 
 ;;;###autoload
-(defun gams-lst-mode ()
+(define-derived-mode gams-lst-mode fundamental-mode "GAMS-LST"
   "Major mode for viewing GAMS LST file.
 
 The following commands are available in the GAMS-LST mode:
@@ -6286,11 +6286,6 @@ The following are page scroll commands.  Just changed to upper case letters.
 \\[gams-lst-scroll-page-1]/\\[gams-lst-scroll-page-down-1]       Scroll up/down the current buffer LST-1 by a page.
 \\[gams-lst-scroll-page-2]/\\[gams-lst-scroll-page-down-2]       Scroll up/down the next buffer LST-2 by a page.
 \\[gams-lst-scroll-page-double]/\\[gams-lst-scroll-page-down-double]       Scroll up/down two buffers LST-1 and LST-2 by a page."
-  (interactive)
-  (kill-all-local-variables)
-  (setq major-mode 'gams-lst-mode)
-  (setq mode-name "GAMS-LST")
-  (use-local-map gams-lst-mode-map)
   (setq buffer-read-only t) ; make the buffer read-only.
   (make-local-variable 'font-lock-defaults)
   (gams-update-font-lock-keywords "l" gams-lst-font-lock-level)
@@ -6308,7 +6303,6 @@ The following are page scroll commands.  Just changed to upper case letters.
     (make-local-variable 'gams-lst-ol-buffer-point))
   ;;
   (setq truncate-lines t)
-  (run-mode-hooks 'gams-lst-mode-hook)
   (if (and (not (equal gams-lst-font-lock-keywords nil))
            font-lock-mode)
         (font-lock-ensure)
@@ -9134,16 +9128,11 @@ as a string.")
   "Non-nil means that all items are folded in the GAMS-SIL buffer.")
 (setq-default gams-sil-fold-all-items-p nil)
 
-(defun gams-sil-mode ()
+(define-derived-mode gams-sil-mode fundamental-mode "GAMS-SIL"
   "Major mode for the GAMS-SIL (Show Identifier List) buffer.
 The buffer lists the identifiers and other items in a GAMS program.
 It is made by `gams-show-identifier-list'.  Type \\<gams-sil-mode-map>\\[gams-sil-help] in the buffer
 for the list of keys."
-  (interactive)
-  (kill-all-local-variables)
-  (setq major-mode 'gams-sil-mode)
-  (setq mode-name "GAMS-SIL")
-  (use-local-map gams-sil-mode-map)
   (mapc
    'make-local-variable
    '(gams-sil-gms-buffer
@@ -9162,7 +9151,6 @@ for the list of keys."
  ;; The buffer is read-only and its text properties change a lot.
  (buffer-disable-undo)
  (font-lock-mode -1)
- (run-mode-hooks 'gams-sil-mode-hook)
  (setq buffer-read-only t))
 
 (defun gams-sil-item-make-alist (alist)
