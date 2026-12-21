@@ -18998,5 +18998,5 @@ problems."
 
 ;;; gams-mode.el ends here
 ;; Local Variables:
-;; coding: utf-8-dos
+;; coding: utf-8
 ;; End:

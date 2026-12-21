@@ -89,6 +89,10 @@ Version 8.1
   `display "@ Loop starts here.";`. It used `com:`, which was the old
   default, so these lines were not shown as headlines in GAMS-SIL mode
   and GAMS-OUTLINE mode.
+* The coding system of gams-mode.el is now `utf-8` instead of
+  `utf-8-dos`. Git stores the file with LF and checks it out with the
+  line ends of each system, but `utf-8-dos` made Emacs save it with CRLF
+  on all systems. Emacs now keeps the line ends of the file.
 
 
 Version 8.0
