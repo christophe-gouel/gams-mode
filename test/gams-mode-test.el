@@ -1746,6 +1746,14 @@ GAMS writes the number of a line before the item."
         (should (memq compilation-info-face
                       (if (listp face) face (list face))))))))
 
+(ert-deftest gams-mode-test-shift-tab ()
+  "S-TAB cycles the headings in a GUI frame and in a terminal.
+GUI frames send `S-tab', and terminals send `backtab'."
+  (with-temp-buffer
+    (gams-mode)
+    (should (eq (key-binding [S-tab]) 'gams-orglike-global-cycle))
+    (should (eq (key-binding [backtab]) 'gams-orglike-global-cycle))))
+
 (ert-deftest gams-mode-test-derived-mode-setup ()
   "Modes defined with `define-derived-mode' set their name and keymap."
   (dolist (case `((gams-mode "GAMS" ,gams-mode-map)

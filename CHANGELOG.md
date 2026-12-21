@@ -80,6 +80,10 @@ Version 8.1
   so keys bound in it had no effect. The keymap now inherits from
   `prog-mode-map`, as in GAMS mode, so keys such as `C-M-q` work in
   TEMPLATE-EDIT mode.
+* `S-TAB` (`gams-orglike-global-cycle`) now works in a terminal. Terminals
+  send `<backtab>` for `S-TAB`, which was not bound. `<backtab>` is now
+  bound in GAMS mode together with `<S-tab>`. To remove the key, unbind
+  both.
 
 
 Version 8.0

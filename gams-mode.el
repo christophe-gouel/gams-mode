@@ -2813,7 +2813,9 @@ This is called once when GAMS mode is loaded, not each time
       (define-key map [f7] 'gams-show-identifier)
       (define-key map "\C-c\C-a" 'gams-show-identifier-list)
       (define-key map [f12] 'gams-show-identifier-list)
+      ;; Terminals send `backtab' for S-TAB.
       (define-key map [S-tab] 'gams-orglike-global-cycle)
+      (define-key map [backtab] 'gams-orglike-global-cycle)
       (define-key map (kbd "C-c C-: n") 'outline-next-visible-heading)
       (define-key map (kbd "C-c C-: p") 'outline-previous-visible-heading)
       (define-key map (kbd "C-c C-: f") 'outline-hide-leaves)
