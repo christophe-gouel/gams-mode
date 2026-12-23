@@ -96,6 +96,18 @@ Version 8.1
   change is made in BUGS_PROBLEMS.md, CHANGELOG.md,
   `sample_gams_code/gams-sample-ja.gms`, and
   `sample_gams_code/outline-sample-ja.gms`.
+* `gams-lst-mode` is now defined with `define-derived-mode`, and its
+  parent is `special-mode` (issue #24). LST buffers are no longer put in
+  `view-mode` when `view-read-only` is non-nil. `view-mode` replaced
+  keys of `gams-lst-mode-map`, such as `o`. The keys of
+  `gams-lst-mode-map` keep priority over those of `special-mode-map`,
+  but the other keys of `special-mode` now work: digits and `-` give
+  prefix arguments, `<` and `>` go to the beginning and the end of the
+  buffer, and letters without a command are undefined.
+  `special-mode-hook` now runs before `gams-lst-mode-hook`, and
+  `gams-lst-mode-hook` runs after Font Lock is set up, so a change of
+  `gams-lst-font-lock-level` in the hook does not affect the first
+  fontification.
 
 
 Version 8.0

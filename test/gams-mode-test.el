@@ -394,8 +394,8 @@ they are already loaded in this Emacs."
                   gams-modlib-mode gams-sil-mode gams-lxi-mode
                   gams-lxi-view-mode gams-temp-cont-mode
                   (gams-opt-select-mode) (gams-command-select-mode)
-                  gams-sil-item-mode (gams-ol-item-mode) (gams-ol-mode)
-                  (gams-ol-select-mode) gams-sil-select-mode))
+                  gams-sil-item-mode gams-ol-item-mode gams-ol-mode
+                  gams-ol-select-mode gams-sil-select-mode))
     (let* ((count 0)
            (fn (lambda () (setq count (1+ count)))))
       (add-hook 'after-change-major-mode-hook fn)
@@ -419,10 +419,37 @@ they are already loaded in this Emacs."
           (should (equal mode-name "GAMS-LST"))
           (should (eq (current-local-map) gams-lst-mode-map))
           (should (derived-mode-p 'gams-lst-mode))
+          (should (derived-mode-p 'special-mode))
+          (should (eq (get 'gams-lst-mode 'mode-class) 'special))
           (should buffer-read-only)
           (should truncate-lines))
       (remove-hook 'gams-lst-mode-hook fn))
     (should (= count 1))))
+
+(ert-deftest gams-mode-test-lst-mode-keys-over-special-mode ()
+  "The keys of `gams-lst-mode-map' win over those of `special-mode-map'."
+  (with-temp-buffer
+    (gams-lst-mode)
+    (should (eq (keymap-parent gams-lst-mode-map) special-mode-map))
+    (dolist (key '("o" "q" "g" "h" "?" "1" "2" "s"))
+      (should (equal (list key (key-binding (kbd key)))
+                     (list key (lookup-key gams-lst-mode-map (kbd key))))))
+    (should (eq (key-binding (kbd "o")) 'gams-outline))))
+
+(ert-deftest gams-mode-test-lst-mode-no-view-mode ()
+  "`view-read-only' does not turn on `view-mode', which would hide the keys."
+  (let* ((view-read-only t)
+         (file (gams-mode-test--file "view-read-only-test.lst" "LST file\n"))
+         (buf (find-file-noselect file)))
+    (unwind-protect
+        (with-current-buffer buf
+          (should (eq major-mode 'gams-lst-mode))
+          (should buffer-read-only)
+          (should-not (bound-and-true-p view-mode))
+          (should (eq (key-binding (kbd "o")) 'gams-outline)))
+      (when (buffer-live-p buf)
+        (with-current-buffer buf (set-buffer-modified-p nil))
+        (kill-buffer buf)))))
 
 (ert-deftest gams-mode-test-sil-mode-derived ()
   (let* ((count 0)
@@ -460,6 +487,46 @@ they are already loaded in this Emacs."
             (should buffer-read-only))
         (remove-hook hook fn))
       (should (equal (list mode count) (list mode 1))))))
+
+(ert-deftest gams-mode-test-ol-modes-derived ()
+  (dolist (spec '((gams-ol-mode "GAMS-OUTLINE" gams-ol-mode-map)
+                  (gams-ol-select-mode "gams-select-item" gams-ol-select-mode-map)
+                  (gams-ol-item-mode "item" gams-ol-item-mode-map)))
+    (let* ((mode (nth 0 spec))
+           (hook (intern (format "%s-hook" mode)))
+           (count 0)
+           (fn (lambda () (setq count (1+ count)))))
+      (add-hook hook fn)
+      (unwind-protect
+          (with-temp-buffer
+            (funcall mode)
+            (should (eq major-mode mode))
+            (should (equal mode-name (nth 1 spec)))
+            (should (eq (current-local-map) (symbol-value (nth 2 spec))))
+            (should (derived-mode-p mode))
+            (should buffer-read-only))
+        (remove-hook hook fn))
+      (should (equal (list mode count) (list mode 1))))))
+
+(ert-deftest gams-mode-test-ol-mode-keeps-truncate-lines ()
+  "`gams-ol-mode' sets `truncate-lines' again after resetting the locals."
+  (with-temp-buffer
+    (setq truncate-lines nil)
+    (gams-ol-mode)
+    (should truncate-lines)))
+
+(ert-deftest gams-mode-test-ol-buffer-variables ()
+  "The callers store the other buffer in a local variable after the mode."
+  (with-temp-buffer
+    (gams-ol-mode)
+    (should (local-variable-p 'gams-ol-lstbuf)))
+  (with-temp-buffer
+    (gams-ol-select-mode)
+    (should (local-variable-p 'gams-ol-olbuff))
+    (should (local-variable-p 'gams-ol-item-selection)))
+  (with-temp-buffer
+    (gams-ol-item-mode)
+    (should (local-variable-p 'gams-ol-item-ol-buffer))))
 
 (ert-deftest gams-mode-test-sil-select-and-item-buffer-variables ()
   "The callers store the GAMS-SIL buffer in a local variable after the mode."
@@ -1350,8 +1417,8 @@ Spaces and tabs at the end of the line are removed."
   "Internal functions that take required arguments are not commands.
 They were `(interactive)' without an argument specification, so
 calling them with M-x signaled an error."
-  (dolist (fn '(gams-ol-mode gams-ol-convert gams-ol-make-alist-lisp
-                gams-ol-select-mode gams-ci-mode gams-register
+  (dolist (fn '(gams-ol-convert gams-ol-make-alist-lisp
+                gams-ci-mode gams-register
                 gams-temp-alist-change gams-temp-replace
                 gams-modlib-extract-files-internal))
     (should (fboundp fn))

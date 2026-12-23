@@ -56,16 +56,11 @@
   (require 'align)
   (require 'outline))
 
-;; `compile' and `browse-url' are loaded only when they are needed.
-;; Loading them with gams-mode.el made it about four times slower,
-;; because `browse-url' loads `url'.
-(eval-when-compile
-  (require 'compile)
-  (require 'browse-url))
-
 ;; Silence byte-compiler warnings for external variables
 (defvar company-backends)  ; From company-mode
 (defvar w32-quote-process-args)
+(defvar compilation-error-regexp-alist)  ; From compile
+(defvar compilation-error-regexp-alist-alist)  ; From compile
 (declare-function browse-url-file-url "browse-url" (file))
 (declare-function compilation-filter "compile" (proc string))
 
@@ -6209,7 +6204,7 @@ buffer.  A non-nil value also means that the GAMS-OUTLINE buffer has
 been used, and then `gams-lst-kill-buffer' switches to the GMS file.")
 
 ;;;###autoload
-(define-derived-mode gams-lst-mode fundamental-mode "GAMS-LST"
+(define-derived-mode gams-lst-mode special-mode "GAMS-LST"
   "Major mode for viewing GAMS LST file.
 
 The following commands are available in the GAMS-LST mode:
@@ -6286,7 +6281,6 @@ The following are page scroll commands.  Just changed to upper case letters.
 \\[gams-lst-scroll-page-1]/\\[gams-lst-scroll-page-down-1]       Scroll up/down the current buffer LST-1 by a page.
 \\[gams-lst-scroll-page-2]/\\[gams-lst-scroll-page-down-2]       Scroll up/down the next buffer LST-2 by a page.
 \\[gams-lst-scroll-page-double]/\\[gams-lst-scroll-page-down-double]       Scroll up/down two buffers LST-1 and LST-2 by a page."
-  (setq buffer-read-only t) ; make the buffer read-only.
   (make-local-variable 'font-lock-defaults)
   (gams-update-font-lock-keywords "l" gams-lst-font-lock-level)
   (setq font-lock-defaults '(gams-lst-font-lock-keywords t t))
@@ -10682,6 +10676,11 @@ item on the current line with `gams-sil-show-other-window'."
 
 (defconst gams-sil-item-buffer "*gams-sil-item*")
 
+(defvar gams-sil-silbuff nil
+  "The GAMS-SIL buffer from which the select-item mode was started.
+It is buffer-local in the select-item buffer.")
+(setq-default gams-sil-silbuff nil)
+
 (defun gams-sil-select-item ()
   "Start the select-item mode to select the item types to show.
 In select-item mode, you can select the viewable items.  For example, if
@@ -10748,11 +10747,6 @@ select-item buffer.  If FLAG is non-nil, look up
     (if (cdr (assoc item temp-alist))
         t
       nil)))
-
-(defvar gams-sil-silbuff nil
-  "The GAMS-SIL buffer from which the select-item mode was started.
-It is buffer-local in the select-item buffer.")
-(setq-default gams-sil-silbuff nil)
 
 (define-derived-mode gams-sil-select-mode fundamental-mode "gams-select-item"
   "Major mode for selecting the item types shown in GAMS-SIL mode.
@@ -12879,7 +12873,8 @@ Type \\<gams-ol-mode-map>\\[gams-ol-help] in the GAMS-OUTLINE buffer for help."
           (switch-to-buffer buffname)
           ;; (recenter)
           ;; Start gams-ol-mode.
-          (gams-ol-mode lst-file-buf)
+          (gams-ol-mode)
+          (setq gams-ol-lstbuf lst-file-buf)
           ;; Go back to the point where the OL buffer was last quit.
           (when ol-point
             (goto-char (min ol-point (point-max)))
@@ -13018,7 +13013,7 @@ It is made from `gams-ol-view-item' when GAMS-OUTLINE mode starts for
 the first time, and is used as the \"default\" entry of
 `gams-outline-item-alist'.")
 
-(defun gams-ol-mode (lst-file-buf)
+(define-derived-mode gams-ol-mode fundamental-mode "GAMS-OUTLINE"
   "Major mode for showing the outline of a GAMS LST file.
 The GAMS-OUTLINE buffer is created by `gams-outline'.  Each line shows
 an item found in the LST file, and the content of the item is shown in
@@ -13120,23 +13115,20 @@ upper case.
 \\[gams-lst-scroll-page-double](\\[gams-lst-scroll-page-down-double])
     Scroll two buffers (LST-1 and LST-2) up (down) a page.
 
-LST-FILE-BUF is the LST buffer from which the OUTLINE buffer is created."
-  (kill-all-local-variables)
-  (setq major-mode 'gams-ol-mode)
-  (setq mode-name "GAMS-OUTLINE")
+The mode does not know the LST buffer from which the OUTLINE buffer is
+created: the callers store it in `gams-ol-lstbuf' after turning on
+the mode."
   ;; `gams-ol-show' sets this before the mode starts, but
   ;; `kill-all-local-variables' resets it.
   (setq truncate-lines t)
-  (use-local-map gams-ol-mode-map)
   (setq buffer-read-only t)
   (make-local-variable 'font-lock-defaults)
   (make-local-variable 'font-lock-keywords)
   (gams-update-font-lock-keywords "o" gams-ol-font-lock-level)
   (setq font-lock-keywords gams-ol-font-lock-keywords)
   (setq font-lock-defaults '(font-lock-keywords t t))
-  ;; Store the LST buffer name in a local variable.
+  ;; The callers store the LST buffer in this local variable.
   (make-local-variable 'gams-ol-lstbuf)
-  (setq gams-ol-lstbuf lst-file-buf)
   ;; Create the local variable gams-ol-mark-flag.  gams-ol-mark-flag is
   ;; assigned non-nil if an item is marked in the OUTLINE buffer.
   (make-local-variable 'gams-ol-mark-flag)
@@ -13150,8 +13142,6 @@ LST-FILE-BUF is the LST buffer from which the OUTLINE buffer is created."
     (setq gams-ol-view-item-default (gams-ol-make-list-view-item gams-ol-view-item)))
   (when global-font-lock-mode
     (font-lock-mode t))
-  ;; Run hook
-  (run-mode-hooks 'gams-ol-mode-hook)
   ;; Turn on font-lock.
   (if (and (not (equal gams-ol-font-lock-keywords nil))
            font-lock-mode)
@@ -14083,7 +14073,8 @@ for the keys."
     (goto-char (point-max))
     (gams-ol-select-key)
     (goto-char (point-min))
-    (gams-ol-select-mode cur-buf)))
+    (gams-ol-select-mode)
+    (setq gams-ol-olbuff cur-buf)))
 
 ;;; key assignment for select-item mode.
 (defvar gams-os-on "j"
@@ -14203,19 +14194,15 @@ The selection is not applied; use `gams-os-select' to apply it.")
                     (format "[%s] = com, " gams-os-com)
                     (format "[%s] = inf." gams-os-inf))))
 
-(defun gams-ol-select-mode (buffname)
+(define-derived-mode gams-ol-select-mode fundamental-mode "gams-select-item"
   "Major mode for selecting the viewable item types of GAMS-OUTLINE mode.
-BUFFNAME is the GAMS-OUTLINE buffer (not its name) from which the mode
-is called.  The selection is kept in `gams-ol-item-selection'.
+`gams-ol-select-item' stores the GAMS-OUTLINE buffer from which the
+mode is called in `gams-ol-olbuff' after turning on the mode.  The
+selection is kept in `gams-ol-item-selection'.
 
 \\{gams-ol-select-mode-map}"
-  (kill-all-local-variables)
-  (setq major-mode 'gams-ol-select-mode)
-  (setq mode-name "gams-select-item")
-  (use-local-map gams-ol-select-mode-map)
   (setq buffer-read-only t)
   (make-local-variable 'gams-ol-olbuff)
-  (setq gams-ol-olbuff buffname)
   ;; make local variable.  `gams-ol-item-selection' is a buffer local
   ;; variable. when the select buffer is created, `gams-ol-item-selection' is
   ;; given the same content as `gams-ol-view-item'.
@@ -14223,8 +14210,7 @@ is called.  The selection is kept in `gams-ol-item-selection'.
   ;; reserve its initial value.
   (make-local-variable 'gams-ol-item-selection)
   (setq gams-ol-item-selection
-        (gams-ol-check-func gams-ol-view-item))
-  (run-mode-hooks))
+        (gams-ol-check-func gams-ol-view-item)))
 ;; gams-ol-select-mode ends here.
 
 (defun gams-ol-check-func (alist)
@@ -14433,7 +14419,8 @@ types.  The select-item buffer is killed."
             (switch-to-buffer ov-buff)
             (setq gams-ol-mark-flag nil)
             ;; give lst buffer name.
-            (gams-ol-mode temp-buf))
+            (gams-ol-mode)
+            (setq gams-ol-lstbuf temp-buf))
           (gams-ol-show-key))
       ;; if outline buffer does not exists.
       (message "No outline buffer exists!")
@@ -14664,6 +14651,11 @@ current combination is marked with \"*\"."
     (goto-char (point-min))
     (setq buffer-read-only t)))
 
+(defvar gams-ol-item-ol-buffer nil
+  "The GAMS-OUTLINE buffer from which `gams-ol-item' is called.
+It is buffer-local in the *Select item* buffer.")
+(setq-default gams-ol-item-ol-buffer nil)
+
 (defun gams-ol-item ()
   "Select a registered viewable item combination.
 The combinations are listed in another buffer.  Type
@@ -14677,7 +14669,8 @@ See `gams-ol-item-mode' for the keys.  To register a combination, use
     ;; Show key in the minibuffer.
     (gams-ol-item-show-key)
     ;; Start the mode.
-    (gams-ol-item-mode cur-buf)
+    (gams-ol-item-mode)
+    (setq gams-ol-item-ol-buffer cur-buf)
     ;;
     (forward-line 1)))
 
@@ -14689,24 +14682,14 @@ See `gams-ol-item-mode' for the keys.  To register a combination, use
   (define-key map "q" 'gams-ol-item-quit)
   (define-key map "d" 'gams-ol-item-delete))
 
-(defvar gams-ol-item-ol-buffer nil
-  "The GAMS-OUTLINE buffer from which `gams-ol-item' is called.
-It is buffer-local in the *Select item* buffer.")
-(setq-default gams-ol-item-ol-buffer nil)
-
-(defun gams-ol-item-mode (buff)
+(define-derived-mode gams-ol-item-mode fundamental-mode "item"
   "Mode for selecting a registered viewable item combination.
-BUFF is the GAMS-OUTLINE buffer from which this mode is called.
+`gams-ol-item' stores the GAMS-OUTLINE buffer from which this mode is
+called in `gams-ol-item-ol-buffer' after turning on the mode.
 
 \\{gams-ol-item-mode-map}"
-  (kill-all-local-variables)
-  (setq mode-name "item"
-        major-mode 'gams-ol-item-mode)
-  (use-local-map gams-ol-item-mode-map)
   (make-local-variable 'gams-ol-item-ol-buffer)
-  (setq gams-ol-item-ol-buffer buff)
-  (setq buffer-read-only t)
-  (run-mode-hooks))
+  (setq buffer-read-only t))
 
 (defun gams-ol-item-show-key ()
   "Show the keys of `gams-ol-item-mode' in the echo area."
@@ -14772,7 +14755,8 @@ The *Select item* buffer is killed."
             (switch-to-buffer ov-buff)
             (setq gams-ol-mark-flag nil)
             ;; give lst buffer name.
-            (gams-ol-mode temp-buf)
+            (gams-ol-mode)
+            (setq gams-ol-lstbuf temp-buf)
             (gams-ol-show-key))
         ;; if outline buffer does not exists.
         (message "No outline buffer exists!")
