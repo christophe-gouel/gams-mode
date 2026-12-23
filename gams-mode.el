@@ -10719,7 +10719,9 @@ SIL buffer.  See `gams-sil-select-mode'."
     (gams-sil-select-key)
     (goto-char (point-min))
     (if (not (equal mode-name "gams-select-item"))
-        (gams-sil-select-mode cur-buf)
+        (progn
+          (gams-sil-select-mode)
+          (setq gams-sil-silbuff cur-buf))
       (setq buffer-read-only t))))
 
 (defun gams-sil-select-key ()
@@ -10752,18 +10754,14 @@ select-item buffer.  If FLAG is non-nil, look up
 It is buffer-local in the select-item buffer.")
 (setq-default gams-sil-silbuff nil)
 
-(defun gams-sil-select-mode (buffname)
+(define-derived-mode gams-sil-select-mode fundamental-mode "gams-select-item"
   "Major mode for selecting the item types shown in GAMS-SIL mode.
-BUFFNAME is the GAMS-SIL buffer.  The selection is made on
-`gams-sil-item-selection', a buffer-local copy of
+The mode does not know the GAMS-SIL buffer: `gams-sil-select-item'
+stores it in `gams-sil-silbuff' after turning on the mode.  The
+selection is made on `gams-sil-item-selection', a buffer-local copy of
 `gams-sil-view-item'."
-  (kill-all-local-variables)
-  (setq major-mode 'gams-sil-select-mode)
-  (setq mode-name "gams-select-item")
-  (use-local-map gams-sil-select-mode-map)
   (setq buffer-read-only t)
   (make-local-variable 'gams-sil-silbuff)
-  (setq gams-sil-silbuff buffname)
   ;; make local variable.  `gams-sil-item-selection' is a buffer local
   ;; variable. when the select buffer is created, `gams-sil-item-selection' is
   ;; given the same content as `gams-sil-view-item'.
@@ -10771,8 +10769,7 @@ BUFFNAME is the GAMS-SIL buffer.  The selection is made on
   ;; reserve its initial value.
   (make-local-variable 'gams-sil-item-selection)
   (setq gams-sil-item-selection
-        (gams-ol-check-func gams-sil-view-item))
-  (run-mode-hooks))
+        (gams-ol-check-func gams-sil-view-item)))
 
 (defun gams-sil-make-list-view-item (alist)
   "Return a list of 1 and 0 that shows which item types ALIST shows.
@@ -10890,7 +10887,8 @@ To register the viewable item combinations, use `gams-sil-select-item'."
     ;; Show key in the minibuffer.
     (gams-sil-item-show-key)
     ;; Start the mode.
-    (gams-sil-item-mode cur-buf)
+    (gams-sil-item-mode)
+    (setq gams-sil-item-sil-buffer cur-buf)
     ;;
     (forward-line 1)))
 
@@ -10902,18 +10900,13 @@ To register the viewable item combinations, use `gams-sil-select-item'."
   (define-key map "q" 'gams-sil-item-quit)
   (define-key map "d" 'gams-sil-item-delete))
 
-(defun gams-sil-item-mode (buff)
+(define-derived-mode gams-sil-item-mode fundamental-mode "item"
   "Major mode for selecting a registered item combination.
-BUFF is the GAMS-SIL buffer from which this mode was started.  See
+The mode does not know the GAMS-SIL buffer: `gams-sil-item' stores it
+in `gams-sil-item-sil-buffer' after turning on the mode.  See
 `gams-sil-item'."
-  (kill-all-local-variables)
-  (setq mode-name "item"
-        major-mode 'gams-sil-item-mode)
-  (use-local-map gams-sil-item-mode-map)
   (make-local-variable 'gams-sil-item-sil-buffer)
-  (setq gams-sil-item-sil-buffer buff)
-  (setq buffer-read-only t)
-  (run-mode-hooks))
+  (setq buffer-read-only t))
 
 (defun gams-sil-item-next ()
   "Move to the next item combination and show the keys."

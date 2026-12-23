@@ -394,8 +394,8 @@ they are already loaded in this Emacs."
                   gams-modlib-mode gams-sil-mode gams-lxi-mode
                   gams-lxi-view-mode gams-temp-cont-mode
                   (gams-opt-select-mode) (gams-command-select-mode)
-                  (gams-sil-item-mode) (gams-ol-item-mode) (gams-ol-mode)
-                  (gams-ol-select-mode) (gams-sil-select-mode)))
+                  gams-sil-item-mode (gams-ol-item-mode) (gams-ol-mode)
+                  (gams-ol-select-mode) gams-sil-select-mode))
     (let* ((count 0)
            (fn (lambda () (setq count (1+ count)))))
       (add-hook 'after-change-major-mode-hook fn)
@@ -441,6 +441,35 @@ they are already loaded in this Emacs."
           (should (memq 'gams-sil-pre-command-hook pre-command-hook)))
       (remove-hook 'gams-sil-mode-hook fn))
     (should (= count 1))))
+
+(ert-deftest gams-mode-test-sil-select-and-item-modes-derived ()
+  (dolist (spec '((gams-sil-select-mode "gams-select-item" gams-sil-select-mode-map)
+                  (gams-sil-item-mode "item" gams-sil-item-mode-map)))
+    (let* ((mode (nth 0 spec))
+           (hook (intern (format "%s-hook" mode)))
+           (count 0)
+           (fn (lambda () (setq count (1+ count)))))
+      (add-hook hook fn)
+      (unwind-protect
+          (with-temp-buffer
+            (funcall mode)
+            (should (eq major-mode mode))
+            (should (equal mode-name (nth 1 spec)))
+            (should (eq (current-local-map) (symbol-value (nth 2 spec))))
+            (should (derived-mode-p mode))
+            (should buffer-read-only))
+        (remove-hook hook fn))
+      (should (equal (list mode count) (list mode 1))))))
+
+(ert-deftest gams-mode-test-sil-select-and-item-buffer-variables ()
+  "The callers store the GAMS-SIL buffer in a local variable after the mode."
+  (with-temp-buffer
+    (gams-sil-select-mode)
+    (should (local-variable-p 'gams-sil-silbuff))
+    (should (local-variable-p 'gams-sil-item-selection)))
+  (with-temp-buffer
+    (gams-sil-item-mode)
+    (should (local-variable-p 'gams-sil-item-sil-buffer))))
 
 (ert-deftest gams-mode-test-ps-mode-syntax-table ()
   (with-temp-buffer
@@ -1303,7 +1332,8 @@ Spaces and tabs at the end of the line are removed."
         (save-window-excursion
           (with-current-buffer silbuf (insert "SIL list\n"))
           (switch-to-buffer selbuf)
-          (gams-sil-select-mode silbuf)
+          (gams-sil-select-mode)
+          (setq gams-sil-silbuff silbuf)
           ;; Turn off the first item type.
           (setcdr (car gams-sil-item-selection) nil)
           (should-not (equal gams-sil-item-selection gams-sil-view-item))
@@ -1315,10 +1345,6 @@ Spaces and tabs at the end of the line are removed."
                          "SIL list\n")))
       (when (buffer-live-p selbuf) (kill-buffer selbuf))
       (kill-buffer silbuf))))
-
-(ert-deftest gams-mode-test-sil-select-mode-not-command ()
-  "`gams-sil-select-mode' takes a required argument, so it is not a command."
-  (should-not (commandp 'gams-sil-select-mode)))
 
 (ert-deftest gams-mode-test-internal-functions-not-commands ()
   "Internal functions that take required arguments are not commands.
