@@ -528,6 +528,58 @@ they are already loaded in this Emacs."
     (gams-ol-item-mode)
     (should (local-variable-p 'gams-ol-item-ol-buffer))))
 
+(ert-deftest gams-mode-test-lxi-modes-derived ()
+  (dolist (spec '((gams-lxi-mode "GAMS-LXI" gams-lxi-mode-map)
+                  (gams-lxi-view-mode "GAMS-LXI-VIEW" gams-lxi-view-mode-map)))
+    (let* ((mode (nth 0 spec))
+           (hook (intern (format "%s-hook" mode)))
+           (count 0)
+           (fn (lambda () (setq count (1+ count)))))
+      (add-hook hook fn)
+      (unwind-protect
+          (with-temp-buffer
+            (funcall mode)
+            (should (eq major-mode mode))
+            (should (equal mode-name (nth 1 spec)))
+            (should (eq (current-local-map) (symbol-value (nth 2 spec))))
+            (should (derived-mode-p mode))
+            (should (derived-mode-p 'special-mode))
+            (should buffer-read-only)
+            (should truncate-lines)
+            (should (eq buffer-undo-list t)))
+        (remove-hook hook fn))
+      (should (equal (list mode count) (list mode 1))))))
+
+(ert-deftest gams-mode-test-lxi-modes-keys-over-special-mode ()
+  "The keys of the LXI keymaps win over those of `special-mode-map'."
+  (dolist (spec '((gams-lxi-mode gams-lxi-mode-map
+                                 ("q" "g" "h" "?" "SPC" "n" "p" "i" "r"))
+                  (gams-lxi-view-mode gams-lxi-view-mode-map
+                                      ("q" "g" "h" "i" "d" "f"))))
+    (with-temp-buffer
+      (funcall (nth 0 spec))
+      (let ((map (symbol-value (nth 1 spec))))
+        (should (eq (keymap-parent map) special-mode-map))
+        (dolist (key (nth 2 spec))
+          (should (lookup-key map (kbd key)))
+          (should (equal (list key (key-binding (kbd key)))
+                         (list key (lookup-key map (kbd key))))))))))
+
+(ert-deftest gams-mode-test-lxi-modes-local-variables ()
+  (with-temp-buffer
+    (gams-lxi-mode)
+    (dolist (var '(gams-lxi-lxi-file gams-lxi-lxi-file-time gams-lxi-lst-file
+                   gams-lxi-gms-file gams-lxi-gms-buffer
+                   gams-lxi-lst-file-total-line gams-lxi-fold-all-items-p))
+      (should (local-variable-p var)))
+    (should (equal (assq 'gams-lxi buffer-invisibility-spec)
+                   '(gams-lxi . t)))
+    (should (eq (lookup-key gams-lxi-mode-map "q") 'gams-lxi-quit)))
+  (with-temp-buffer
+    (gams-lxi-view-mode)
+    (should (local-variable-p 'gams-lxi-view-lxi-buffer))
+    (should (eq (lookup-key gams-lxi-view-mode-map "q") 'gams-lxi-view-quit))))
+
 (ert-deftest gams-mode-test-sil-select-and-item-buffer-variables ()
   "The callers store the GAMS-SIL buffer in a local variable after the mode."
   (with-temp-buffer
@@ -2040,6 +2092,41 @@ and a comment with a slash was regarded as ending at the slash."
     (gams-mode-key-update)
     (should (eq (lookup-key gams-mode-map "\C-l") 'gams-recenter))
     (should (eq (lookup-key gams-mode-map "\t") 'gams-indent-line))))
+
+;;; Keys in the keymaps of GAMS-LXI mode changed by the user.
+
+(ert-deftest gams-mode-test-lxi-keys-set-at-load ()
+  "The default keys of the LXI modes are set when gams-mode.el is loaded."
+  (dolist (elt '((gams-lxi-mode-map
+                  ("q" . gams-lxi-quit)
+                  ("n" . gams-lxi-item-next)
+                  ("\C-m" . gams-lxi-item)
+                  ("?" . gams-lxi-help)
+                  ("o" . gams-lxi-narrow-one-line))
+                 (gams-lxi-view-mode-map
+                  ("q" . gams-lxi-view-quit)
+                  ("i" . gams-lxi-back-to-lxi)
+                  ("d" . gams-lst-scroll-1))))
+    (dolist (key (cdr elt))
+      (should (eq (lookup-key (symbol-value (car elt)) (car key)) (cdr key))))))
+
+(ert-deftest gams-mode-test-lxi-user-keys-kept ()
+  "The LXI modes keep the keys changed or removed by the user."
+  ;; Keys that `special-mode-map' does not bind, so that a removed key
+  ;; is not found in the parent keymap.
+  (dolist (spec '((gams-lxi-mode gams-lxi-mode-map ("n" "p" "\C-m" "o" "r"))
+                  (gams-lxi-view-mode gams-lxi-view-mode-map ("i" "d" "f" "j"))))
+    (dolist (key (nth 2 spec))
+      (dolist (command '(ignore nil))
+        (cl-progv (list (nth 1 spec))
+            (list (copy-keymap (symbol-value (nth 1 spec))))
+          (define-key (symbol-value (nth 1 spec)) key command)
+          (dotimes (_ 2)
+            (with-temp-buffer
+              (funcall (nth 0 spec))
+              (should (equal (list (nth 0 spec) key
+                                   (lookup-key (symbol-value (nth 1 spec)) key))
+                             (list (nth 0 spec) key command))))))))))
 
 ;;; The help of GAMS-LXI mode (TODO 17-7-7).
 

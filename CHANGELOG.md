@@ -108,6 +108,33 @@ Version 8.1
   `gams-lst-mode-hook` runs after Font Lock is set up, so a change of
   `gams-lst-font-lock-level` in the hook does not affect the first
   fontification.
+* The major modes of the SIL, OUTLINE, and LXI buffers are now defined
+  with `define-derived-mode` too (issue #24): `gams-sil-mode`,
+  `gams-sil-select-mode`, `gams-sil-item-mode`, `gams-ol-mode`,
+  `gams-ol-select-mode`, `gams-ol-item-mode`, `gams-lxi-mode`, and
+  `gams-lxi-view-mode`. Each mode now has a hook that runs once, after
+  the mode is set up. The hooks `gams-sil-select-mode-hook`,
+  `gams-sil-item-mode-hook`, `gams-ol-select-mode-hook`,
+  `gams-ol-item-mode-hook`, and `gams-lxi-view-mode-hook` are new.
+  `gams-sil-mode-hook` now runs when the buffer is already read-only,
+  and `gams-ol-mode-hook` runs after Font Lock is set up. A mode
+  function takes no argument, so the select, item, and OUTLINE modes no
+  longer take the other buffer. Their callers now store it in
+  `gams-sil-silbuff`, `gams-sil-item-sil-buffer`, `gams-ol-olbuff`,
+  `gams-ol-item-ol-buffer`, and `gams-ol-lstbuf` after the mode starts,
+  so these variables are still nil when the hooks run. `gams-ol-mode`
+  and `gams-ol-select-mode` are now commands.
+* `gams-lxi-mode` and `gams-lxi-view-mode` have `special-mode` as their
+  parent, like `gams-lst-mode`. The keys of their keymaps keep priority
+  over those of `special-mode-map`, but the other keys of `special-mode`
+  now work, and `special-mode-hook` runs before their hooks.
+* The keys of `gams-lxi-mode-map` and `gams-lxi-view-mode-map` that users
+  change or remove are now kept. `gams-lxi-mode` set the default keys
+  again each time it started. The keymaps are now created with their
+  default keys when gams-mode.el is loaded, and the functions
+  `gams-lxi-mode-key-update` and `gams-lxi-view-mode-key-update` are
+  removed. To remove a key completely, bind it to `ignore`: if you bind
+  it to nil, the key of `special-mode-map` is used.
 
 
 Version 8.0

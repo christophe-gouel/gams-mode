@@ -16552,45 +16552,42 @@ the LXI file.  See `gams-lxi-create-item-list' for the format."
     (kill-buffer temp-buf)
     alist))
 
-(defvar gams-lxi-mode-map (make-keymap) "Keymap for GAMS-LXI mode.
-The keys are defined by `gams-lxi-mode-key-update' when the mode
-starts.")
-;; Key assignment.
-(defun gams-lxi-mode-key-update ()
-  "Define keys in `gams-lxi-mode-map'."
-  (let ((map gams-lxi-mode-map))
-      (define-key map "\C-m" 'gams-lxi-item)
-      (define-key map "q" 'gams-lxi-quit)
-      (define-key map "i" 'gams-lxi-jump-to-gms-file)
-      (define-key map " " 'gams-lxi-item)
-      (define-key map "r" 'gams-lxi-update)
-      (define-key map "n" 'gams-lxi-item-next)
-      (define-key map "p" 'gams-lxi-item-prev)
-      (define-key map "v" 'gams-lxi-toggle-fold-item)
-      (define-key map "c" 'gams-lxi-toggle-follow-mode)
-      (define-key map "x" 'gams-lxi-toggle-fold-all-items)
-      (define-key map "?" 'gams-lxi-help)
+(defvar gams-lxi-mode-map
+  (let ((map (make-keymap)))
+    (define-key map "\C-m" 'gams-lxi-item)
+    (define-key map "q" 'gams-lxi-quit)
+    (define-key map "i" 'gams-lxi-jump-to-gms-file)
+    (define-key map " " 'gams-lxi-item)
+    (define-key map "r" 'gams-lxi-update)
+    (define-key map "n" 'gams-lxi-item-next)
+    (define-key map "p" 'gams-lxi-item-prev)
+    (define-key map "v" 'gams-lxi-toggle-fold-item)
+    (define-key map "c" 'gams-lxi-toggle-follow-mode)
+    (define-key map "x" 'gams-lxi-toggle-fold-all-items)
+    (define-key map "?" 'gams-lxi-help)
 
-      (define-key map "d" 'gams-lst-scroll-1)
-      (define-key map "f" 'gams-lst-scroll-down-1)
-      (define-key map "g" 'gams-lst-scroll-2)
-      (define-key map "h" 'gams-lst-scroll-down-2)
-      (define-key map "j" 'gams-lst-scroll-double)
-      (define-key map "k" 'gams-lst-scroll-down-double)
+    (define-key map "d" 'gams-lst-scroll-1)
+    (define-key map "f" 'gams-lst-scroll-down-1)
+    (define-key map "g" 'gams-lst-scroll-2)
+    (define-key map "h" 'gams-lst-scroll-down-2)
+    (define-key map "j" 'gams-lst-scroll-double)
+    (define-key map "k" 'gams-lst-scroll-down-double)
 
-      (define-key map "D" 'gams-lst-scroll-page-1)
-      (define-key map "F" 'gams-lst-scroll-page-down-1)
-      (define-key map "G" 'gams-lst-scroll-page-2)
-      (define-key map "H" 'gams-lst-scroll-page-down-2)
-      (define-key map "J" 'gams-lst-scroll-page-double)
-      (define-key map "K" 'gams-lst-scroll-page-down-double)
-      (define-key map [down-mouse-1] 'gams-lxi-item-click)
-      (define-key map "," 'beginning-of-buffer)
-      (define-key map "." 'end-of-buffer)
-      (define-key map "N" 'gams-lxi-tree-next)
-      (define-key map "P" 'gams-lxi-tree-prev)
-      (define-key map "o" 'gams-lxi-narrow-one-line)
-      (define-key map "l" 'gams-lxi-widen-one-line)))
+    (define-key map "D" 'gams-lst-scroll-page-1)
+    (define-key map "F" 'gams-lst-scroll-page-down-1)
+    (define-key map "G" 'gams-lst-scroll-page-2)
+    (define-key map "H" 'gams-lst-scroll-page-down-2)
+    (define-key map "J" 'gams-lst-scroll-page-double)
+    (define-key map "K" 'gams-lst-scroll-page-down-double)
+    (define-key map [down-mouse-1] 'gams-lxi-item-click)
+    (define-key map "," 'beginning-of-buffer)
+    (define-key map "." 'end-of-buffer)
+    (define-key map "N" 'gams-lxi-tree-next)
+    (define-key map "P" 'gams-lxi-tree-prev)
+    (define-key map "o" 'gams-lxi-narrow-one-line)
+    (define-key map "l" 'gams-lxi-widen-one-line)
+    map)
+  "Keymap for GAMS-LXI mode.")
 
 ;;; Menu for GAMS-LXI mode.
 (easy-menu-define
@@ -16612,17 +16609,12 @@ starts.")
     ["Next tree" gams-lxi-tree-next t]
     ["Previous tree" gams-lxi-tree-prev t]))
 
-(defun gams-lxi-mode ()
+(define-derived-mode gams-lxi-mode special-mode "GAMS-LXI"
   "Major mode for viewing the items of a LST file as trees.
 The buffer is created by `gams-lxi'.  Each tree, such as Display or
 SolVAR, can be folded and unfolded, and the content of the item on the
 current line is shown in the GAMS-LXI-VIEW buffer.  Type
 \\<gams-lxi-mode-map>\\[gams-lxi-help] for the keys."
-  (interactive)
-  (kill-all-local-variables)
-  (setq major-mode 'gams-lxi-mode)
-  (setq mode-name "GAMS-LXI")
-  (use-local-map gams-lxi-mode-map)
   (mapc
    'make-local-variable
    '(gams-lxi-lxi-file
@@ -16632,20 +16624,14 @@ current line is shown in the GAMS-LXI-VIEW buffer.  Type
      gams-lxi-gms-buffer
      gams-lxi-lst-file-total-line
      gams-lxi-fold-all-items-p))
-  (gams-lxi-mode-key-update)
   (add-to-invisibility-spec '(gams-lxi . t))
-  (setq buffer-read-only t
-        truncate-lines t)
+  (setq truncate-lines t)
   ;; The buffer is read-only and its text properties change a lot.
   (buffer-disable-undo)
-  (setq font-lock-defaults '(gams-lxi-font-lock-keywords t t))
-  (run-mode-hooks 'gams-lxi-mode-hook))
+  (setq font-lock-defaults '(gams-lxi-font-lock-keywords t t)))
 
-(defvar gams-lxi-view-mode-map (make-keymap) "Keymap for GAMS-LXI-VIEW mode.")
-;; Key assignment.
-(defun gams-lxi-view-mode-key-update ()
-  "Define keys in `gams-lxi-view-mode-map'."
-  (let ((map gams-lxi-view-mode-map))
+(defvar gams-lxi-view-mode-map
+  (let ((map (make-keymap)))
     (define-key map "i" 'gams-lxi-back-to-lxi)
     (define-key map "q" 'gams-lxi-view-quit)
 
@@ -16661,9 +16647,9 @@ current line is shown in the GAMS-LXI-VIEW buffer.  Type
     (define-key map "G" 'gams-lst-scroll-page-2)
     (define-key map "H" 'gams-lst-scroll-page-down-2)
     (define-key map "J" 'gams-lst-scroll-page-double)
-    (define-key map "K" 'gams-lst-scroll-page-down-double)))
-
-(gams-lxi-view-mode-key-update)
+    (define-key map "K" 'gams-lst-scroll-page-down-double)
+    map)
+  "Keymap for GAMS-LXI-VIEW mode.")
 
 (defun gams-lxi-view-quit ()
   "Kill the GAMS-LXI-VIEW buffer and switch to the GAMS-LXI buffer."
@@ -16675,19 +16661,13 @@ current line is shown in the GAMS-LXI-VIEW buffer.  Type
     (kill-buffer cur-buf)
     (delete-other-windows)))
 
-(defun gams-lxi-view-mode ()
+(define-derived-mode gams-lxi-view-mode special-mode "GAMS-LXI-VIEW"
   "Major mode for viewing LST files from GAMS-LXI mode.
 The buffer shows the LST file at the item chosen in the GAMS-LXI
 buffer.
 
 \\{gams-lxi-view-mode-map}"
-  (interactive)
-  (kill-all-local-variables)
-  (setq major-mode 'gams-lxi-view-mode)
-  (setq mode-name "GAMS-LXI-VIEW")
-  (use-local-map gams-lxi-view-mode-map)
-  (setq buffer-read-only t
-        truncate-lines t)
+  (setq truncate-lines t)
   ;; The buffer is read-only and its text is replaced a lot.
   (buffer-disable-undo)
   (mapc
@@ -16696,8 +16676,7 @@ buffer.
   (gams-update-font-lock-keywords "l" gams-lst-font-lock-level)
   (setq font-lock-defaults '(gams-lst-font-lock-keywords t t))
   (when global-font-lock-mode
-    (font-lock-mode 1))
-  (run-mode-hooks))
+    (font-lock-mode 1)))
 
 (defun gams-lxi-display-alist (alist)
   "Insert the items in ALIST into the GAMS-LXI buffer.
