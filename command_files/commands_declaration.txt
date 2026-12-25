@@ -1,3 +1,6 @@
+"Acronym"
+"Acronyms"
+"Alias"
 "Equation"
 "Equations"
 "File"

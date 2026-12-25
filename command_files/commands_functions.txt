@@ -1,7 +1,4 @@
 "abort"
-"Acronym"
-"Acronyms"
-"Alias"
 "all"
 "and"
 "break"
