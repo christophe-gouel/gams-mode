@@ -4991,7 +4991,8 @@ The default GAMS command line option is determined by the variable
     ;; Show key in the minibuffer.
     (gams-opt-show-key)
     ;; Start the mode.
-    (gams-opt-select-mode cur-buf)))
+    (gams-opt-select-mode)
+    (setq gams-opt-gms-buffer cur-buf)))
 
 (defvar gams-opt-select-mode-map (make-keymap)
   "Keymap for the option selection buffer (`gams-opt-select-mode').")
@@ -5149,17 +5150,12 @@ If COM is non-nil, select the GAMS command on the current line."
       (kill-buffer cur-buf)
       (delete-other-windows))))
 
-(defun gams-opt-select-mode (buff)
+(define-derived-mode gams-opt-select-mode fundamental-mode "OPTION"
   "Mode for selecting a combination of command line options.
-BUFF is the GMS buffer from which this mode is called."
-  (kill-all-local-variables)
-  (setq mode-name "OPTION"
-        major-mode 'gams-opt-select-mode)
-  (use-local-map gams-opt-select-mode-map)
+`gams-option' stores the GMS buffer from which this mode is called in
+`gams-opt-gms-buffer' after turning on the mode."
   (make-local-variable 'gams-opt-gms-buffer)
-  (setq gams-opt-gms-buffer buff)
-  (setq buffer-read-only t)
-  (run-mode-hooks))
+  (setq buffer-read-only t))
 
 (defun gams-register-option ()
   "Save the content of `gams-user-option-alist'.
@@ -5259,19 +5255,15 @@ The default GAMS command is determined by the variable
     ;; Show key in the minibuffer.
     (gams-opt-show-key)
     ;; Start the mode.
-    (gams-command-select-mode cur-buf)))
+    (gams-command-select-mode)
+    (setq gams-command-gms-buffer cur-buf)))
 
-(defun gams-command-select-mode (buff)
+(define-derived-mode gams-command-select-mode fundamental-mode "GAMS-COMMAND"
   "Mode for selecting a GAMS command.
-BUFF is the GMS buffer from which this mode is called."
-  (kill-all-local-variables)
-  (setq mode-name "GAMS-COMMAND"
-        major-mode 'gams-command-select-mode)
-  (use-local-map gams-command-select-mode-map)
+`gams-change-gams-command' stores the GMS buffer from which this mode
+is called in `gams-command-gms-buffer' after turning on the mode."
   (make-local-variable 'gams-command-gms-buffer)
-  (setq gams-command-gms-buffer buff)
-  (setq buffer-read-only t)
-  (run-mode-hooks))
+  (setq buffer-read-only t))
 
 (defun gams-command-add-new-command ()
   "Add a new GAMS command in the command selection buffer."
@@ -7419,18 +7411,13 @@ file name."
   (define-key map "n" 'next-line)
   (define-key map "p" 'previous-line))
 
-(defun gams-ifs-mode ()
+(define-derived-mode gams-ifs-mode fundamental-mode "GAMS-IFS"
   "Major mode for the Include File Summary buffer of an LST file.
 The buffer is made by `gams-lst-file-summary'.
 
 \\{gams-ifs-mode-map}"
-  (kill-all-local-variables)
-  (setq major-mode 'gams-ifs-mode)
-  (setq mode-name "GAMS-IFS")
-  (use-local-map gams-ifs-mode-map)
   (make-local-variable 'gams-ifs-lst-buffer)
-  (setq truncate-lines t)
-  (run-mode-hooks))
+  (setq truncate-lines t))
 
 (defun gams-lst-create-file-list ()
   "Return the list of include files in the current LST buffer.
@@ -7838,7 +7825,7 @@ GAMS-TEMPLATE mode is quit."
 `gams-temp-edit-quit' restores it.")
 
 ;; GAMS-TEMPLATE mode.
-(defun gams-template-mode ()
+(define-derived-mode gams-template-mode fundamental-mode "GAMS-TEMPLATE"
   "Major mode for selecting and managing templates.
 This mode is started by `gams-template'.  The buffer shows the list
 of the registered templates, and the content of the template on the
@@ -7865,10 +7852,6 @@ The following commands are available in this mode.
 
 \\[gams-temp-prev]       Show the previous template.
 \\[gams-temp-next]       Show the next template."
-  (kill-all-local-variables)
-  (setq mode-name "GAMS-TEMPLATE"
-        major-mode 'gams-template-mode)
-  (use-local-map gams-template-mode-map)
   ;; Make a buffer local variable.
   (make-local-variable 'gams-prog-file-buff)
   (setq buffer-read-only nil)
@@ -7877,8 +7860,7 @@ The following commands are available in this mode.
   (if gams-user-template-alist
       (gams-temp-select-key)
     (gams-temp-show-message))
-  (setq buffer-read-only t)
-  (run-mode-hooks))
+  (setq buffer-read-only t))
 
 (defun gams-temp-select-key ()
   "Show the main keys of GAMS-TEMPLATE mode in the echo area."
@@ -7966,14 +7948,10 @@ another window.  The cursor stays in the template list."
   '("TEMPLATE-CONT"
     ["Switch back to the TEMPLATE LIST buffer" gams-temp-cont-back-to-list t]))
 
-(defun gams-temp-cont-mode ()
+(define-derived-mode gams-temp-cont-mode fundamental-mode "Content"
   "Major mode for the buffer that shows the content of a template.
 The buffer is read-only.  If `gams-template-cont-color' is non-nil,
 the content is fontified as GAMS code."
-  (kill-all-local-variables)
-  (setq major-mode 'gams-temp-cont-mode)
-  (setq mode-name "Content")
-  (use-local-map gams-temp-cont-mode-map)
   (mapc
    'make-local-variable
    '(gams-comment-prefix
@@ -8006,8 +7984,7 @@ the content is fontified as GAMS code."
         (font-lock-ensure)
       (if (equal gams-font-lock-keywords nil)
           (font-lock-mode -1))))
-  (setq buffer-read-only t)
-  (run-mode-hooks)) ;;
+  (setq buffer-read-only t))
 
 (defun gams-temp-get-name ()
   "Return the name of the template on the current line.
@@ -8247,50 +8224,47 @@ If `gams-save-template-change' is non-nil, save the template list."
 ; key assignment.
 (define-obsolete-variable-alias 'gams-template-edit-map
   'gams-template-edit-mode-map "8.1")
-(defvar gams-template-edit-mode-map (make-keymap)
+(defvar gams-template-edit-mode-map
+  (let ((map (make-keymap)))
+    (define-key map "(" 'gams-insert-parens)
+    (define-key map "\"" 'gams-insert-double-quotation)
+    (define-key map "'" 'gams-insert-single-quotation)
+    (define-key map "\C-l" 'gams-recenter)
+
+    (define-key map "\C-c\C-k" 'gams-insert-statement)
+    (define-key map "\C-c\C-d" 'gams-insert-dollar-control)
+    (define-key map "\C-c\C-t" 'gams-start-menu)
+    (define-key map "\C-c\C-e" 'gams-template)
+    (define-key map "\C-c\C-o" 'gams-insert-comment)
+    (define-key map "\C-c\C-g" 'gams-jump-on-off-text)
+    (define-key map "\C-c\M-g" 'gams-remove-on-off-text)
+    (define-key map "\C-c\M-c" 'gams-comment-on-off-text)
+    (define-key map "\C-c\C-c" 'gams-insert-on-off-text)
+    (define-key map "\C-c\C-m" 'gams-view-document)
+    (define-key map "\C-c\C-z" 'gams-model-library)
+    (define-key map "\C-c\C-p" 'gams-edit-temp-show-gms)
+
+    (substitute-key-definition
+     'next-line 'gams-edit-temp-next map)
+    (substitute-key-definition
+     'previous-line 'gams-edit-temp-prev map)
+    (substitute-key-definition
+     'forward-char 'gams-edit-temp-forward map)
+    (substitute-key-definition
+     'backward-char 'gams-edit-temp-backward map)
+
+    (define-key map gams-choose-font-lock-level-key
+      'gams-choose-font-lock-level)
+
+    (define-key map "\M-;" 'gams-comment-dwim)
+    (define-key map [(control \;)] 'gams-comment-dwim-inline)
+
+    (define-key map "\C-xh" 'gams-temp-edit-help)
+    (define-key map "\C-x\C-s" 'gams-temp-edit-save)
+    (define-key map "\C-c\C-s" 'gams-temp-edit-save-and-exit)
+    (define-key map "\C-xk" 'gams-temp-edit-quit)
+    map)
   "Keymap for `gams-template-edit-mode'.")
-(defun gams-temp-edit-key-update ()
-  "Populate `gams-template-edit-mode-map' with template editing bindings."
-  (let ((map gams-template-edit-mode-map))
-      (define-key map "(" 'gams-insert-parens)
-      (define-key map "\"" 'gams-insert-double-quotation)
-      (define-key map "'" 'gams-insert-single-quotation)
-      (define-key map "\C-l" 'gams-recenter)
-
-      (define-key map "\C-c\C-k" 'gams-insert-statement)
-      (define-key map "\C-c\C-d" 'gams-insert-dollar-control)
-      (define-key map "\C-c\C-t" 'gams-start-menu)
-      (define-key map "\C-c\C-e" 'gams-template)
-      (define-key map "\C-c\C-o" 'gams-insert-comment)
-      (define-key map "\C-c\C-g" 'gams-jump-on-off-text)
-      (define-key map "\C-c\M-g" 'gams-remove-on-off-text)
-      (define-key map "\C-c\M-c" 'gams-comment-on-off-text)
-      (define-key map "\C-c\C-c" 'gams-insert-on-off-text)
-      (define-key map "\C-c\C-m" 'gams-view-document)
-      (define-key map "\C-c\C-z" 'gams-model-library)
-      (define-key map "\C-c\C-p" 'gams-edit-temp-show-gms)
-
-      (substitute-key-definition
-       'next-line 'gams-edit-temp-next map)
-      (substitute-key-definition
-       'previous-line 'gams-edit-temp-prev map)
-      (substitute-key-definition
-       'forward-char 'gams-edit-temp-forward map)
-      (substitute-key-definition
-       'backward-char 'gams-edit-temp-backward map)
-
-      (define-key map gams-choose-font-lock-level-key
-        'gams-choose-font-lock-level)
-
-      (define-key map "\M-;" 'gams-comment-dwim)
-      (define-key map [(control \;)] 'gams-comment-dwim-inline)
-
-      (define-key map "\C-xh" 'gams-temp-edit-help)
-      (define-key map "\C-x\C-s" 'gams-temp-edit-save)
-      (define-key map "\C-c\C-s" 'gams-temp-edit-save-and-exit)
-      (define-key map "\C-xk" 'gams-temp-edit-quit)))
-
-(gams-temp-edit-key-update)
 
 (defun gams-edit-temp-prev (&optional n)
   "Move back N lines (default 1) in GAMS-TEMPLATE-EDIT mode.
@@ -12586,17 +12560,13 @@ number, and the beginning and end of the part.  It is buffer-local
 in the tree buffer.")
 (setq-default gams-sid-tree-structure nil)
 
-(defun gams-sid-tree-mode ()
+(define-derived-mode gams-sid-tree-mode fundamental-mode "GAMS-TREE"
   "Major mode for the GAMS-SID tree buffer."
-  (kill-all-local-variables)
-  (setq major-mode 'gams-sid-tree-mode)
-  (setq mode-name "GAMS-TREE")
   (mapc
    'make-local-variable
    '(gams-sid-tree-structure))
   (setq truncate-lines t)
-  (setq buffer-read-only t)
-  (run-mode-hooks))
+  (setq buffer-read-only t))
 
 (defun gams-sid-create-tree-buffer-sub (cfnum cpo flist fst)
   "Insert the tree of files into the current buffer.
@@ -13118,8 +13088,9 @@ upper case.
 The mode does not know the LST buffer from which the OUTLINE buffer is
 created: the callers store it in `gams-ol-lstbuf' after turning on
 the mode."
-  ;; `gams-ol-show' sets this before the mode starts, but
-  ;; `kill-all-local-variables' resets it.
+  ;; `gams-ol-show' also sets this before the mode starts, and
+  ;; `kill-all-local-variables' keeps it.  It is set here too, so that the
+  ;; mode does not depend on `gams-ol-show'.
   (setq truncate-lines t)
   (setq buffer-read-only t)
   (make-local-variable 'font-lock-defaults)
@@ -15716,23 +15687,17 @@ U       Unmark all items
 Each number is a string.  It is buffer-local in each library buffer.")
 (setq-default gams-modlib-marked-item-list nil)
 
-(defun gams-modlib-mode ()
+(define-derived-mode gams-modlib-mode fundamental-mode "GAMS-MODLIB"
   "Major mode for viewing a GAMS model library.
 The buffer, created by `gams-model-library', lists the models of a
 library.  You can show the code or the explanatory text of each model,
 sort and search the list, and extract models.
 
 \\{gams-modlib-mode-map}"
-  (interactive)
-  (kill-all-local-variables)
   (mapc
    'make-local-variable
    '(gams-modlib-marked-item-list))
-  (setq major-mode 'gams-modlib-mode)
-  (setq mode-name "GAMS-MODLIB")
-  (use-local-map gams-modlib-mode-map)
-  (setq truncate-lines t)
-  (run-mode-hooks))
+  (setq truncate-lines t))
 
 (defun gams-modlib-show-next ()
   "Move to the next item and show its content.

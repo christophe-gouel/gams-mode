@@ -73,13 +73,6 @@ Version 8.1
   used. If your settings use functions or variables of these libraries in
   `gams-mode-hook` without loading them, add `(require 'compile)` or
   `(require 'browse-url)` to them.
-* The keymap of TEMPLATE-EDIT mode is renamed from
-  `gams-template-edit-map` to `gams-template-edit-mode-map`, the name
-  that `define-derived-mode` uses. The old name is an obsolete alias.
-  `define-derived-mode` also created an empty `gams-template-edit-mode-map`,
-  so keys bound in it had no effect. The keymap now inherits from
-  `prog-mode-map`, as in GAMS mode, so keys such as `C-M-q` work in
-  TEMPLATE-EDIT mode.
 * `S-TAB` (`gams-orglike-global-cycle`) now works in a terminal. Terminals
   send `<backtab>` for `S-TAB`, which was not bound. `<backtab>` is now
   bound in GAMS mode together with `<S-tab>`. To remove the key, unbind
@@ -96,9 +89,9 @@ Version 8.1
   change is made in BUGS_PROBLEMS.md, CHANGELOG.md,
   `sample_gams_code/gams-sample-ja.gms`, and
   `sample_gams_code/outline-sample-ja.gms`.
-* `gams-lst-mode` is now defined with `define-derived-mode`, and its
-  parent is `special-mode` (issue #24). LST buffers are no longer put in
-  `view-mode` when `view-read-only` is non-nil. `view-mode` replaced
+* The remaining major modes are now defined with `define-derived-mode`
+  (issue #24). `gams-lst-mode` has `special-mode` as its parent. LST
+  buffers are no longer put in `view-mode` when `view-read-only` is non-nil. `view-mode` replaced
   keys of `gams-lst-mode-map`, such as `o`. The keys of
   `gams-lst-mode-map` keep priority over those of `special-mode-map`,
   but the other keys of `special-mode` now work: digits and `-` give
@@ -108,33 +101,47 @@ Version 8.1
   `gams-lst-mode-hook` runs after Font Lock is set up, so a change of
   `gams-lst-font-lock-level` in the hook does not affect the first
   fontification.
-* The major modes of the SIL, OUTLINE, and LXI buffers are now defined
-  with `define-derived-mode` too (issue #24): `gams-sil-mode`,
-  `gams-sil-select-mode`, `gams-sil-item-mode`, `gams-ol-mode`,
-  `gams-ol-select-mode`, `gams-ol-item-mode`, `gams-lxi-mode`, and
-  `gams-lxi-view-mode`. Each mode now has a hook that runs once, after
-  the mode is set up. The hooks `gams-sil-select-mode-hook`,
-  `gams-sil-item-mode-hook`, `gams-ol-select-mode-hook`,
-  `gams-ol-item-mode-hook`, and `gams-lxi-view-mode-hook` are new.
+  The other newly converted modes are `gams-sil-mode`, `gams-sil-select-mode`,
+  `gams-sil-item-mode`, `gams-ol-mode`, `gams-ol-select-mode`,
+  `gams-ol-item-mode`, `gams-lxi-mode`, `gams-lxi-view-mode`,
+  `gams-opt-select-mode`, `gams-command-select-mode`, `gams-ifs-mode`,
+  `gams-template-mode`, `gams-temp-cont-mode`, `gams-sid-tree-mode`,
+  and `gams-modlib-mode`. Each mode now has a hook named after it, such
+  as `gams-modlib-mode-hook`, that runs once, after the mode is set up.
+  Only the hooks of the SIL, OUTLINE, and LXI modes existed before.
   `gams-sil-mode-hook` now runs when the buffer is already read-only,
   and `gams-ol-mode-hook` runs after Font Lock is set up. A mode
   function takes no argument, so the select, item, and OUTLINE modes no
   longer take the other buffer. Their callers now store it in
   `gams-sil-silbuff`, `gams-sil-item-sil-buffer`, `gams-ol-olbuff`,
-  `gams-ol-item-ol-buffer`, and `gams-ol-lstbuf` after the mode starts,
-  so these variables are still nil when the hooks run. `gams-ol-mode`
-  and `gams-ol-select-mode` are now commands.
-* `gams-lxi-mode` and `gams-lxi-view-mode` have `special-mode` as their
+  `gams-ol-item-ol-buffer`, `gams-ol-lstbuf`, `gams-opt-gms-buffer`, and
+  `gams-command-gms-buffer` after the mode starts, so these variables
+  are still nil when the hooks run. The modes that were not commands,
+  such as `gams-ol-mode`, can now be called with `M-x`, but they are
+  meant to be started by the commands that make their buffers.
+  `gams-sid-tree-mode` now has a keymap, `gams-sid-tree-mode-map`, which
+  has no keys.
+  `gams-lxi-mode` and `gams-lxi-view-mode` have `special-mode` as their
   parent, like `gams-lst-mode`. The keys of their keymaps keep priority
   over those of `special-mode-map`, but the other keys of `special-mode`
   now work, and `special-mode-hook` runs before their hooks.
-* The keys of `gams-lxi-mode-map` and `gams-lxi-view-mode-map` that users
+  The keys of `gams-lxi-mode-map` and `gams-lxi-view-mode-map` that users
   change or remove are now kept. `gams-lxi-mode` set the default keys
   again each time it started. The keymaps are now created with their
   default keys when gams-mode.el is loaded, and the functions
   `gams-lxi-mode-key-update` and `gams-lxi-view-mode-key-update` are
   removed. To remove a key completely, bind it to `ignore`: if you bind
   it to nil, the key of `special-mode-map` is used.
+  The keymap of TEMPLATE-EDIT mode is renamed from
+  `gams-template-edit-map` to `gams-template-edit-mode-map`, the name
+  that `define-derived-mode` uses. The old name is an obsolete alias.
+  `define-derived-mode` also created an empty `gams-template-edit-mode-map`,
+  so keys bound in it had no effect. The keymap now inherits from
+  `prog-mode-map`, as in GAMS mode, so keys such as `C-M-q` work in
+  TEMPLATE-EDIT mode. `gams-template-edit-mode-map` is also created with
+  its default keys, and `gams-temp-edit-key-update` is removed. Loading
+  gams-mode.el again no longer sets the keys that users changed back to
+  the default.
 
 
 Version 8.0

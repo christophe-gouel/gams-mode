@@ -393,7 +393,7 @@ they are already loaded in this Emacs."
   (dolist (mode '(gams-mode gams-lst-mode gams-ifs-mode gams-sid-tree-mode
                   gams-modlib-mode gams-sil-mode gams-lxi-mode
                   gams-lxi-view-mode gams-temp-cont-mode
-                  (gams-opt-select-mode) (gams-command-select-mode)
+                  gams-opt-select-mode gams-command-select-mode
                   gams-sil-item-mode gams-ol-item-mode gams-ol-mode
                   gams-ol-select-mode gams-sil-select-mode))
     (let* ((count 0)
@@ -401,10 +401,8 @@ they are already loaded in this Emacs."
       (add-hook 'after-change-major-mode-hook fn)
       (unwind-protect
           (gams-mode-test--with-buffer
-            (if (consp mode)
-                (funcall (car mode) (current-buffer))
-              (funcall mode))
-            (should (eq major-mode (if (consp mode) (car mode) mode))))
+            (funcall mode)
+            (should (eq major-mode mode)))
         (remove-hook 'after-change-major-mode-hook fn))
       (should (equal (list mode count) (list mode 1))))))
 
@@ -509,7 +507,7 @@ they are already loaded in this Emacs."
       (should (equal (list mode count) (list mode 1))))))
 
 (ert-deftest gams-mode-test-ol-mode-keeps-truncate-lines ()
-  "`gams-ol-mode' sets `truncate-lines' again after resetting the locals."
+  "`gams-ol-mode' turns on `truncate-lines', whatever its value was before."
   (with-temp-buffer
     (setq truncate-lines nil)
     (gams-ol-mode)
@@ -589,6 +587,146 @@ they are already loaded in this Emacs."
   (with-temp-buffer
     (gams-sil-item-mode)
     (should (local-variable-p 'gams-sil-item-sil-buffer))))
+
+(ert-deftest gams-mode-test-remaining-modes-derived ()
+  "The other modes are derived modes with their own hook, keymap and name."
+  (dolist (spec '((gams-opt-select-mode "OPTION" gams-opt-select-mode-map
+                                        buffer-read-only)
+                  (gams-command-select-mode "GAMS-COMMAND"
+                                            gams-command-select-mode-map
+                                            buffer-read-only)
+                  (gams-ifs-mode "GAMS-IFS" gams-ifs-mode-map truncate-lines)
+                  (gams-sid-tree-mode "GAMS-TREE" gams-sid-tree-mode-map
+                                      buffer-read-only truncate-lines)
+                  (gams-modlib-mode "GAMS-MODLIB" gams-modlib-mode-map
+                                    truncate-lines)
+                  (gams-temp-cont-mode "Content" gams-temp-cont-mode-map
+                                       buffer-read-only)))
+    (let* ((mode (nth 0 spec))
+           (hook (intern (format "%s-hook" mode)))
+           (count 0)
+           (fn (lambda () (setq count (1+ count)))))
+      (add-hook hook fn)
+      (unwind-protect
+          (with-temp-buffer
+            (funcall mode)
+            (should (eq major-mode mode))
+            (should (equal mode-name (nth 1 spec)))
+            (should (eq (current-local-map) (symbol-value (nth 2 spec))))
+            (should (derived-mode-p mode))
+            (dolist (var (nthcdr 3 spec))
+              (should (equal (list mode var (symbol-value var))
+                             (list mode var t)))))
+        (remove-hook hook fn))
+      (should (equal (list mode count) (list mode 1))))))
+
+(ert-deftest gams-mode-test-remaining-modes-local-variables ()
+  (dolist (spec '((gams-opt-select-mode gams-opt-gms-buffer)
+                  (gams-command-select-mode gams-command-gms-buffer)
+                  (gams-ifs-mode gams-ifs-lst-buffer)
+                  (gams-sid-tree-mode gams-sid-tree-structure)
+                  (gams-modlib-mode gams-modlib-marked-item-list)))
+    (with-temp-buffer
+      (funcall (car spec))
+      (should (equal (list (car spec) (cadr spec)
+                           (local-variable-p (cadr spec)))
+                     (list (car spec) (cadr spec) t))))))
+
+(ert-deftest gams-mode-test-template-mode-derived ()
+  "GAMS-TEMPLATE mode shows the list, and the content in its own mode."
+  (gams-mode-test--with-template-state
+    (setq gams-user-template-alist '(("loop" . "loop(i,\n);")))
+    (let* ((count 0)
+           (cont-count 0)
+           (fn (lambda () (setq count (1+ count))))
+           (cont-fn (lambda () (setq cont-count (1+ cont-count)))))
+      (add-hook 'gams-template-mode-hook fn)
+      (add-hook 'gams-temp-cont-mode-hook cont-fn)
+      (unwind-protect
+          (save-window-excursion
+            (with-temp-buffer
+              (gams-template-mode)
+              (should (eq major-mode 'gams-template-mode))
+              (should (equal mode-name "GAMS-TEMPLATE"))
+              (should (eq (current-local-map) gams-template-mode-map))
+              (should (derived-mode-p 'gams-template-mode))
+              (should buffer-read-only)
+              (should (local-variable-p 'gams-prog-file-buff))
+              (should (string-match-p "^1 +loop$" (buffer-string)))
+              ;; Point is on the heading, so no content is shown yet.
+              (goto-char (point-min))
+              (forward-line 1)
+              (gams-temp-show-cont)
+              (with-current-buffer gams-temp-cont-buffer
+                (should (eq major-mode 'gams-temp-cont-mode))
+                (should (equal (buffer-string) "loop(i,\n);")))))
+        (remove-hook 'gams-template-mode-hook fn)
+        (remove-hook 'gams-temp-cont-mode-hook cont-fn)
+        (when (get-buffer gams-temp-cont-buffer)
+          (kill-buffer gams-temp-cont-buffer)))
+      ;; Each hook runs once, and only for its own buffer.
+      (should (equal (list count cont-count) '(1 1))))))
+
+(ert-deftest gams-mode-test-option-and-command-select-callers ()
+  "`gams-option' and `gams-change-gams-command' store the GMS buffer.
+`gams-opt-quit' returns to it, and kills the selection buffer."
+  (dolist (spec '((gams-option "*Select options*" gams-opt-select-mode
+                               gams-opt-gms-buffer)
+                  (gams-change-gams-command "*Select commands*"
+                                            gams-command-select-mode
+                                            gams-command-gms-buffer)))
+    (let ((gms (generate-new-buffer "*gams-test-gms*"))
+          (sel (nth 1 spec)))
+      (unwind-protect
+          (save-window-excursion
+            (switch-to-buffer gms)
+            (funcall (nth 0 spec))
+            (should (equal (list (nth 0 spec) major-mode (buffer-name))
+                           (list (nth 0 spec) (nth 2 spec) sel)))
+            (should (eq (symbol-value (nth 3 spec)) gms))
+            (should (local-variable-p (nth 3 spec)))
+            (gams-opt-quit)
+            (should (eq (current-buffer) gms))
+            (should-not (get-buffer sel)))
+        (when (get-buffer sel) (kill-buffer sel))
+        (kill-buffer gms)))))
+
+(ert-deftest gams-mode-test-ifs-buffer-after-mode ()
+  "The Include File Summary buffer keeps its text and read-only state."
+  (with-temp-buffer
+    (gams-lst-file-summary-display-list
+     "x.lst" '(("1" "1" "INPUT" "0" "0" "x.gms")))
+    (should (eq major-mode 'gams-ifs-mode))
+    (should buffer-read-only)
+    (should (equal gams-ifs-lst-buffer "x.lst"))
+    (should (local-variable-p 'gams-ifs-lst-buffer))
+    (goto-char (point-min))
+    (should (search-forward "x.gms" nil t))
+    (should (equal (get-text-property (point) :data)
+                   '("1" "1" "INPUT" "0" "0" "x.gms")))))
+
+(ert-deftest gams-mode-test-sid-tree-buffer-after-mode ()
+  "The tree is made after the mode, also when the buffer is reused."
+  (let* ((count 0)
+         (fn (lambda () (setq count (1+ count)))))
+    (add-hook 'gams-sid-tree-mode-hook fn)
+    (unwind-protect
+        (save-window-excursion
+          (dotimes (_ 2)
+            (gams-sid-create-tree-buffer
+             1 10 '((1 . "/data/sid.gms")) '((1 1 0 "/data/sid.gms" 1 eof)))
+            (with-current-buffer gams-sid-tree-buffer
+              (should (eq major-mode 'gams-sid-tree-mode))
+              (should buffer-read-only)
+              (should (local-variable-p 'gams-sid-tree-structure))
+              (should gams-sid-tree-structure)
+              (should (string-prefix-p "File structure of sid.gms"
+                                       (buffer-string))))))
+      (remove-hook 'gams-sid-tree-mode-hook fn)
+      (when (get-buffer gams-sid-tree-buffer)
+        (kill-buffer gams-sid-tree-buffer)))
+    ;; The hook runs once each time the buffer is made.
+    (should (= count 2))))
 
 (ert-deftest gams-mode-test-ps-mode-syntax-table ()
   (with-temp-buffer
@@ -2127,6 +2265,36 @@ and a comment with a slash was regarded as ending at the slash."
               (should (equal (list (nth 0 spec) key
                                    (lookup-key (symbol-value (nth 1 spec)) key))
                              (list (nth 0 spec) key command))))))))))
+
+;;; Keys in `gams-template-edit-mode-map' changed by the user.
+
+(ert-deftest gams-mode-test-template-edit-keys-set-at-load ()
+  "The default keys of TEMPLATE-EDIT mode are set when gams-mode.el is loaded."
+  (dolist (elt '(("\C-c\C-s" . gams-temp-edit-save-and-exit)
+                 ("\C-x\C-s" . gams-temp-edit-save)
+                 ("\C-xk" . gams-temp-edit-quit)
+                 ("\C-xh" . gams-temp-edit-help)
+                 ("\C-c\C-p" . gams-edit-temp-show-gms)))
+    (should (eq (lookup-key gams-template-edit-mode-map (car elt)) (cdr elt)))))
+
+(ert-deftest gams-mode-test-template-edit-user-keys-kept ()
+  "`gams-template-edit-mode' keeps the keys changed or removed by the user."
+  ;; Keys that `prog-mode-map' does not bind, so that a removed key is
+  ;; not found in the parent keymap.
+  (dolist (key '("\C-c\C-s" "\C-xk" "\C-xh" "\C-c\C-p"))
+    (dolist (command '(ignore nil))
+      (cl-progv '(gams-template-edit-mode-map)
+          (list (copy-keymap gams-template-edit-mode-map))
+        (define-key gams-template-edit-mode-map key command)
+        (dotimes (_ 2)
+          (with-temp-buffer
+            (gams-template-edit-mode)
+            (should (equal (list key (lookup-key gams-template-edit-mode-map key))
+                           (list key command)))))))))
+
+(ert-deftest gams-mode-test-template-edit-key-update-removed ()
+  "The keys are set by the `defvar' of the keymap, not by a function."
+  (should-not (fboundp 'gams-temp-edit-key-update)))
 
 ;;; The help of GAMS-LXI mode (TODO 17-7-7).
 
